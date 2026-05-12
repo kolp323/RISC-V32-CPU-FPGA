@@ -1,148 +1,105 @@
 # RISC-V32-CPU-FPGA
 
-RISC-V32-CPU-FPGA is a portfolio-oriented hardware system project built around a custom RISC-V32 CPU, Verilog RTL implementation, simulation testbenches, FPGA integration scripts, and benchmark workloads.
-
-本项目由计算机组成原理实验代码重新整理而来，保留了具有展示价值的 CPU RTL、仿真验证、FPGA 工程脚本和性能测试工作负载，并将原本分散的课程实验结构重整为一个完整的 RISC-V32 CPU / FPGA 系统项目。
-
-## Project Highlights
-
-- **Custom RISC-V32 CPU RTL**: implements the main CPU datapath and control modules with `IFU`, `IDU`, `EXU`, `MEMU`, `WBU`, `CU`, hazard detection, cache-related modules, and DMA support.
-- **Progressive hardware components**: keeps reusable ALU, register file, shifter, simple CPU, custom CPU, cache, DMA and integration modules as a coherent hardware source tree.
-- **Simulation and golden-model verification**: includes Verilog testbenches, simulation utilities, memory models, UART simulation and golden CPU references for functional checking.
-- **FPGA-oriented integration**: preserves role wrappers and Vivado Tcl flow scripts used to package and run the CPU design in an FPGA project workflow.
-- **Benchmark-driven validation**: keeps functional tests plus CoreMark and Dhrystone workloads for CPU correctness and performance-oriented evaluation.
+RISC-V32-CPU-FPGA contains a Verilog implementation of a 32-bit RISC-V CPU, supporting simulation testbenches, FPGA integration scripts, and benchmark workloads. The repository is organized around the RTL, verification harnesses, Vivado flow files, and software tests needed to inspect or rebuild the CPU design.
 
 ## Repository Layout
 
 ```text
 RISC-V32-CPU-FPGA/
-├── rtl/                 # Verilog RTL sources for hardware modules and custom CPUs
-│   ├── alu/
-│   ├── reg_file/
-│   ├── shifter/
-│   └── custom_cpu/
-│       ├── riscv32/     # Main RISC-V32 CPU implementation
-│       ├── cache/
-│       └── dma/
-├── sim/                 # Testbenches, golden references and simulation helpers
-├── fpga/                # FPGA role wrappers and Vivado Tcl flow scripts
-├── benchmarks/          # Functional tests, CoreMark and Dhrystone workloads
-├── tools/               # Host-side utilities and shared build fragments
-├── config/              # Lab / emulation configuration preserved for context
-└── docs/                # Portfolio documentation and architecture notes
+|-- rtl/                 # Verilog RTL sources for hardware modules and CPUs
+|   |-- alu/             # ALU implementation
+|   |-- reg_file/        # Register file implementation
+|   |-- shifter/         # Shifter implementation
+|   |-- simple_cpu/      # Simple CPU baseline
+|   `-- custom_cpu/
+|       |-- riscv32/     # Main RISC-V32 CPU pipeline/control implementation
+|       |-- cache/       # I-cache/D-cache related modules
+|       `-- dma/         # DMA engine modules
+|-- sim/                 # Testbenches, golden references, and simulation helpers
+|-- fpga/                # FPGA role wrappers and Vivado Tcl flow scripts
+|-- benchmarks/          # Functional tests, CoreMark, and Dhrystone workloads
+|-- tools/               # Shared Makefile fragments and build configuration
+|-- config/              # Configuration files used by the original flow
+`-- docs/                # Notes and preserved project context
 ```
 
-## Core RTL
+## RTL Design
 
-The main RISC-V32 CPU implementation is located in:
+The main CPU implementation is under `rtl/custom_cpu/riscv32/`.
 
-```text
-rtl/custom_cpu/riscv32/
-```
-
-Key modules include:
-
-| Module | Role |
+| Module | Purpose |
 | --- | --- |
-| `custom_cpu.v` | Top-level CPU module and memory/request interface |
+| `custom_cpu.v` | Top-level CPU module and external instruction/data interfaces |
 | `IFU.v` | Instruction fetch unit |
 | `IDU.v` | Instruction decode and register read logic |
-| `EXU.v` | Execute stage and ALU-related datapath |
+| `EXU.v` | Execute-stage datapath and ALU-side logic |
 | `MEMU.v` | Memory access stage |
 | `WBU.v` | Write-back stage |
 | `CU.v` | Control coordination |
 | `Datahzard_detector.v` | Data hazard detection logic |
 
-The CPU interface includes instruction request/response channels, memory request/response channels, performance counters and an instruction retirement trace output for simulation and verification.
+The top-level CPU exposes instruction request/response signals, data memory request/response signals, performance counters, and instruction retirement trace outputs for simulation and checking.
 
-## Verification and Simulation
+Additional RTL directories provide reusable or optional building blocks:
 
-Simulation-related files are organized under:
+- `rtl/alu/`, `rtl/reg_file/`, and `rtl/shifter/` contain module-level hardware blocks.
+- `rtl/simple_cpu/` contains a simpler CPU implementation used as a baseline in the repository.
+- `rtl/custom_cpu/cache/` contains cache data/tag array and top-level cache modules.
+- `rtl/custom_cpu/dma/` contains the DMA engine and FIFO modules.
+- `rtl/custom_cpu/arch_options.tcl` records architectural switches such as CPU frequency, cache enable flags, and DMA enable flags.
 
-```text
-sim/
-```
+## Simulation and Verification
 
-Important parts include:
+Simulation files are organized under `sim/`.
 
-- `sim/custom_cpu/`: custom CPU testbenches and simulation entry points.
-- `sim/custom_cpu/common/`: AXI RAM, FIFO, UART simulation and shared utilities.
-- `sim/custom_cpu/multi_cycle/`: multi-cycle CPU simulation harness.
-- `sim/custom_cpu/turbo/`: optimized CPU simulation harness.
-- `sim/alu/`, `sim/reg_file/`: module-level validation for foundational hardware blocks.
-- `sim/workload/`: workload integration fragments for simulation.
+- `sim/alu/` and `sim/reg_file/` provide module-level tests and reference models.
+- `sim/custom_cpu/common/` provides shared simulation components, including AXI RAM, FIFO, UART simulation, and pseudo-random utilities.
+- `sim/custom_cpu/multi_cycle/` contains the multi-cycle CPU simulation harness and golden CPU reference files.
+- `sim/custom_cpu/turbo/` contains a separate custom CPU simulation harness.
+- `sim/custom_cpu_emu/sim.mk` collects RTL sources, wrapper sources, cache/DMA sources, and simulator flags for the emulation-oriented flow.
+- `sim/workload/` contains workload integration fragments used by simulation targets.
+
+The verification structure combines directed module tests, CPU test tops, memory models, UART simulation, and golden-model comparison files. Generated waveforms, prebuilt binaries, and other build outputs are not tracked.
 
 ## FPGA Flow
 
-FPGA-related files are organized under:
+FPGA-related files are organized under `fpga/`.
 
-```text
-fpga/
-```
+- `fpga/wrapper/` contains role wrappers for ALU, register file, simple CPU, custom CPU, emulation, and example flows.
+- `fpga/sources/hdl/custom_role.v` is the hardware integration entry used by the FPGA role flow.
+- `fpga/project_scripts/` contains project setup Tcl scripts.
+- `fpga/scripts/flow/role/` contains Vivado Tcl stages for synthesis, optimization, placement, and routing.
+- `tools/build_scripts/fpga.mk` defines Make targets for project generation, synthesis, bitstream generation, and checkpoint-related Vivado actions.
 
-The public project keeps:
+Generated Vivado projects, checkpoints, HDF files, and bitstreams are excluded from version control.
 
-- role wrappers for ALU, register file, simple CPU, custom CPU and emulation flows,
-- Vivado Tcl scripts for synthesis, optimization, placement and routing,
-- project setup scripts used by the original FPGA workflow,
-- `custom_role.v` as a hardware integration entry.
+## Benchmarks and Workloads
 
-Generated DCP/bitstream artifacts are intentionally excluded from this public repository.
+Benchmark code is organized under `benchmarks/`.
 
-## Benchmarks and Tests
+- `benchmarks/simple_test/` contains functional tests and RISC-V32 assembly/disassembly sources.
+- `benchmarks/perf_test/coremark/` contains CoreMark sources and build files.
+- `benchmarks/perf_test/dhrystone/` contains Dhrystone sources and build files.
+- `benchmarks/perf_test/common/` and `benchmarks/perf_test/include/` provide startup code and lightweight runtime support.
 
-Benchmark and workload code is organized under:
+These workloads are source inputs for correctness and performance-oriented CPU experiments. Generated ELF files, disassembly outputs, and other binary artifacts are intentionally left out of the repository.
 
-```text
-benchmarks/
-```
+## Environment Notes
 
-Included workloads:
+The preserved flow assumes the hardware-lab toolchain used by the original project. Depending on the target, expected tools include:
 
-- `simple_test`: functional tests and assembly/disassembly sources,
-- `perf_test/coremark`: CoreMark benchmark source,
-- `perf_test/dhrystone`: Dhrystone benchmark source,
-- shared start files and lightweight runtime support for RISC-V32 experiments.
+- Verilog/SystemVerilog simulation tools such as Icarus Verilog or Verilator-compatible flows,
+- Vivado or compatible Xilinx FPGA tooling,
+- a RISC-V cross compiler for benchmark and workload builds,
+- GNU Make and the shared fragments under `tools/build_scripts/`.
 
-Prebuilt binaries and generated ELF outputs are excluded; the repository focuses on source-level reproducibility and code review.
-
-## Build Notes
-
-This repository is a cleaned portfolio version of a course hardware project. The preserved build fragments assume a course-provided environment with hardware simulation tools, FPGA tooling and cross-compilers.
-
-Typical dependencies may include:
-
-- Verilog/SystemVerilog simulation tools,
-- Vivado or compatible FPGA tooling,
-- RISC-V cross compilation toolchains,
-- Make-based build scripts from `tools/build_scripts/`.
-
-Exact commands depend on the target flow. Start by reading:
+Start from the relevant flow files before running commands:
 
 ```text
 tools/build_scripts/
+sim/
 fpga/project_scripts/
-sim/custom_cpu/
 benchmarks/
 ```
 
-## What Was Repackaged
-
-This public repository is not a raw course dump. It was reorganized from a larger lab repository into a single portfolio-style system project:
-
-- preserved source code with architectural value,
-- flattened the presentation around the final RISC-V32 CPU system,
-- removed generated build artifacts, binary outputs, stale backups and oversized FPGA artifacts,
-- kept supporting simulation, FPGA and benchmark code so the project still reads as an end-to-end system.
-
-## Project Value
-
-This project demonstrates:
-
-- CPU datapath and control design,
-- RISC-V32 instruction-level implementation,
-- Verilog RTL engineering,
-- simulation and golden-model verification,
-- FPGA project integration,
-- benchmark-based CPU validation,
-- organizing a multi-stage hardware lab into a coherent engineering portfolio project.
+Some Make fragments reference environment-specific tools and paths from the original lab environment, so local users may need to adapt toolchain paths before rebuilding simulations or FPGA artifacts.
