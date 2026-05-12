@@ -1,0 +1,31 @@
+# Generated files
+build/
+out/
+dist/
+*.log
+*.tmp
+*.bak
+*.oldbak
+
+# Hardware build artifacts
+*.dcp
+*.bit
+*.jou
+*.rpt
+*.wdb
+*.vcd
+*.fst
+*.vvp
+*.o
+*.a
+
+# Prebuilt workload outputs
+*.bin
+*.elf
+*.hex
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
