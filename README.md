@@ -20,7 +20,7 @@ RISC-V32-CPU-FPGA/
 |-- benchmarks/          # Functional tests, CoreMark, and Dhrystone workloads
 |-- tools/               # Shared Makefile fragments and build configuration
 |-- config/              # Configuration files used by the original flow
-`-- docs/                # Notes and preserved project context
+`-- docs/                # Design notes and project context
 ```
 
 ## RTL Design
@@ -80,13 +80,13 @@ Benchmark code is organized under `benchmarks/`.
 - `benchmarks/simple_test/` contains functional tests and RISC-V32 assembly/disassembly sources.
 - `benchmarks/perf_test/coremark/` contains CoreMark sources and build files.
 - `benchmarks/perf_test/dhrystone/` contains Dhrystone sources and build files.
-- `benchmarks/perf_test/common/` and `benchmarks/perf_test/include/` provide startup code and lightweight runtime support.
+- `benchmarks/perf_test/common/` and `benchmarks/perf_test/include/` provide startup code and runtime support.
 
 These workloads are source inputs for correctness and performance-oriented CPU experiments. Generated ELF files, disassembly outputs, and other binary artifacts are intentionally left out of the repository.
 
 ## Environment Notes
 
-The preserved flow assumes the hardware-lab toolchain used by the original project. Depending on the target, expected tools include:
+The flow assumes the hardware-lab toolchain used by the project. Depending on the target, expected tools include:
 
 - Verilog/SystemVerilog simulation tools such as Icarus Verilog or Verilator-compatible flows,
 - Vivado or compatible Xilinx FPGA tooling,
