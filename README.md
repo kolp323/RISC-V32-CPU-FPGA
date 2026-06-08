@@ -1,105 +1,108 @@
+[English](README_en.md) | [中文文档](README.md)
+
 # RISC-V32-CPU-FPGA
 
-RISC-V32-CPU-FPGA contains a Verilog implementation of a 32-bit RISC-V CPU, supporting simulation testbenches, FPGA integration scripts, and benchmark workloads. The repository is organized around the RTL, verification harnesses, Vivado flow files, and software tests needed to inspect or rebuild the CPU design.
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-## Repository Layout
+RISC-V32-CPU-FPGA 是一个基于 Verilog 实现的 32 位 RISC-V 处理器硬件项目，专为 FPGA 集成和全面仿真而设计。本项目提供了一个完整的硬件开发环境，包含 RTL 源码、验证测试平台、Vivado 集成脚本以及基准测试工作负载（如 CoreMark 和 Dhrystone）。
+
+## 核心特性 (Features)
+
+- **32位 RISC-V 架构**: 采用自定义流水线 CPU 设计，完整实现 RV32 指令集。
+- **缓存与 DMA 引擎**: 集成指令/数据缓存 (I-Cache/D-Cache) 模块，以及支持高效内存访问的 DMA 引擎。
+- **可扩展设计**: 提供基础/精简版 CPU 以及包含高级流水线级的完整自定义 CPU。
+- **全面的验证环境**: 包含模块化测试平台 (Testbenches)、伪随机生成工具及参考金模型 (Golden Reference Models)。
+- **FPGA 部署就绪**: 提供 Vivado Tcl 脚本和封装模块，可无缝进行 FPGA 综合、布局与布线。
+- **内置基准测试**: 包含功能性测试与性能基准测试负载 (CoreMark, Dhrystone)。
+
+## 项目结构 (Project Structure)
 
 ```text
 RISC-V32-CPU-FPGA/
-|-- rtl/                 # Verilog RTL sources for hardware modules and CPUs
-|   |-- alu/             # ALU implementation
-|   |-- reg_file/        # Register file implementation
-|   |-- shifter/         # Shifter implementation
-|   |-- simple_cpu/      # Simple CPU baseline
-|   `-- custom_cpu/
-|       |-- riscv32/     # Main RISC-V32 CPU pipeline/control implementation
-|       |-- cache/       # I-cache/D-cache related modules
-|       `-- dma/         # DMA engine modules
-|-- sim/                 # Testbenches, golden references, and simulation helpers
-|-- fpga/                # FPGA role wrappers and Vivado Tcl flow scripts
-|-- benchmarks/          # Functional tests, CoreMark, and Dhrystone workloads
-|-- tools/               # Shared Makefile fragments and build configuration
-|-- config/              # Configuration files used by the original flow
-`-- docs/                # Design notes and project context
+├── rtl/                 # 硬件模块与 CPU 的 Verilog RTL 源码
+│   ├── alu/             # ALU 模块实现
+│   ├── reg_file/        # 寄存器堆实现
+│   ├── shifter/         # 移位器实现
+│   ├── simple_cpu/      # 基础精简版 CPU
+│   └── custom_cpu/      # 主要的自定义 CPU 设计
+│       ├── riscv32/     # 核心流水线与控制逻辑
+│       ├── cache/       # I-cache/D-cache 模块
+│       └── dma/         # DMA 引擎模块
+├── sim/                 # 测试平台、参考模型及仿真辅助工具
+├── fpga/                # FPGA 封装与 Vivado Tcl 流程脚本
+├── benchmarks/          # 功能测试、CoreMark 及 Dhrystone 工作负载
+├── tools/               # 共享 Makefile 片段与构建配置
+├── config/              # 构建流程的配置文件
+└── docs/                # 设计笔记与架构文档
 ```
 
-## RTL Design
+### RTL 核心模块概述
 
-The main CPU implementation is under `rtl/custom_cpu/riscv32/`.
+主要的自定义 CPU 实现位于 `rtl/custom_cpu/riscv32/`，按流水线级划分为以下模块：
+- **`IFU.v`**: 取指单元 (Instruction Fetch Unit)
+- **`IDU.v`**: 译码与寄存器读取单元 (Instruction Decode and Register Read)
+- **`EXU.v`**: 执行单元与数据通路 (Execution and Datapath)
+- **`MEMU.v`**: 访存单元 (Memory Access)
+- **`WBU.v`**: 写回单元 (Write-back)
+- **`CU.v`**: 控制单元 (Control Unit)
+- **`Datahzard_detector.v`**: 数据冒险检测逻辑 (Data Hazard Detection)
 
-| Module | Purpose |
-| --- | --- |
-| `custom_cpu.v` | Top-level CPU module and external instruction/data interfaces |
-| `IFU.v` | Instruction fetch unit |
-| `IDU.v` | Instruction decode and register read logic |
-| `EXU.v` | Execute-stage datapath and ALU-side logic |
-| `MEMU.v` | Memory access stage |
-| `WBU.v` | Write-back stage |
-| `CU.v` | Control coordination |
-| `Datahzard_detector.v` | Data hazard detection logic |
+## 快速开始 (Getting Started)
 
-The top-level CPU exposes instruction request/response signals, data memory request/response signals, performance counters, and instruction retirement trace outputs for simulation and checking.
+### 环境依赖 (Prerequisites)
 
-Additional RTL directories provide reusable or optional building blocks:
+在进行仿真、构建与部署前，请确保环境中已安装以下工具：
+- **硬件仿真**: Icarus Verilog (`iverilog`) 或 Verilator。
+- **FPGA 综合**: Xilinx Vivado。
+- **软件构建**: RISC-V GNU 交叉编译工具链 (例如 `riscv64-unknown-elf-gcc`)。
+- **构建系统**: GNU Make。
 
-- `rtl/alu/`, `rtl/reg_file/`, and `rtl/shifter/` contain module-level hardware blocks.
-- `rtl/simple_cpu/` contains a simpler CPU implementation used as a baseline in the repository.
-- `rtl/custom_cpu/cache/` contains cache data/tag array and top-level cache modules.
-- `rtl/custom_cpu/dma/` contains the DMA engine and FIFO modules.
-- `rtl/custom_cpu/arch_options.tcl` records architectural switches such as CPU frequency, cache enable flags, and DMA enable flags.
+### 构建与运行 (Build & Run)
 
-## Simulation and Verification
+1. **克隆代码仓库**:
+   ```bash
+   git clone https://github.com/kolp323/RISC-V32-CPU-FPGA.git
+   cd RISC-V32-CPU-FPGA
+   ```
 
-Simulation files are organized under `sim/`.
+2. **编译基准测试负载**:
+   进入 `benchmarks/` 目录编译测试用的可执行文件。
+   ```bash
+   cd benchmarks
+   make
+   ```
 
-- `sim/alu/` and `sim/reg_file/` provide module-level tests and reference models.
-- `sim/custom_cpu/common/` provides shared simulation components, including AXI RAM, FIFO, UART simulation, and pseudo-random utilities.
-- `sim/custom_cpu/multi_cycle/` contains the multi-cycle CPU simulation harness and golden CPU reference files.
-- `sim/custom_cpu/turbo/` contains a separate custom CPU simulation harness.
-- `sim/custom_cpu_emu/sim.mk` collects RTL sources, wrapper sources, cache/DMA sources, and simulator flags for the emulation-oriented flow.
-- `sim/workload/` contains workload integration fragments used by simulation targets.
+3. **运行仿真**:
+   仿真流程由 `sim/` 目录下的 Makefile 管理。
+   ```bash
+   cd sim
+   make run
+   ```
+   *(注：具体的 target 名称可能会依赖 `sim.mk` 中的配置，请根据所需的测试平台进行调整)*
 
-The verification structure combines directed module tests, CPU test tops, memory models, UART simulation, and golden-model comparison files. Generated waveforms, prebuilt binaries, and other build outputs are not tracked.
+4. **FPGA 综合与构建**:
+   使用提供的构建脚本生成 Vivado 项目并生成比特流 (Bitstream)。
+   ```bash
+   make -f tools/build_scripts/fpga.mk project
+   make -f tools/build_scripts/fpga.mk bitstream
+   ```
 
-## FPGA Flow
+## 测试指南 (Testing)
 
-FPGA-related files are organized under `fpga/`.
+本项目的测试框架结合了针对性的模块级测试与完整的 CPU 顶层仿真验证：
+- 模块测试（位于 `sim/alu/`, `sim/reg_file/`）用于独立验证各硬件模块的正确性。
+- 多周期及自定义仿真环境（位于 `sim/custom_cpu/multi_cycle/`, `sim/custom_cpu/turbo/`）负责系统级验证，通过比对参考金模型来保证结果正确。
+- 仿真环境中集成了 AXI RAM、FIFO 及 UART 模型，以尽可能贴近真实硬件的执行环境。
 
-- `fpga/wrapper/` contains role wrappers for ALU, register file, simple CPU, custom CPU, emulation, and example flows.
-- `fpga/sources/hdl/custom_role.v` is the hardware integration entry used by the FPGA role flow.
-- `fpga/project_scripts/` contains project setup Tcl scripts.
-- `fpga/scripts/flow/role/` contains Vivado Tcl stages for synthesis, optimization, placement, and routing.
-- `tools/build_scripts/fpga.mk` defines Make targets for project generation, synthesis, bitstream generation, and checkpoint-related Vivado actions.
+## 参与贡献 (Contributing)
 
-Generated Vivado projects, checkpoints, HDF files, and bitstreams are excluded from version control.
+欢迎提交代码改进！请遵循以下步骤：
+1. Fork 本仓库。
+2. 创建您的特性分支 (`git checkout -b feature/AmazingFeature`)。
+3. 提交您的修改 (`git commit -m 'Add some AmazingFeature'`)。
+4. 推送至该分支 (`git push origin feature/AmazingFeature`)。
+5. 开启一个 Pull Request。
 
-## Benchmarks and Workloads
+## 开源协议 (License)
 
-Benchmark code is organized under `benchmarks/`.
-
-- `benchmarks/simple_test/` contains functional tests and RISC-V32 assembly/disassembly sources.
-- `benchmarks/perf_test/coremark/` contains CoreMark sources and build files.
-- `benchmarks/perf_test/dhrystone/` contains Dhrystone sources and build files.
-- `benchmarks/perf_test/common/` and `benchmarks/perf_test/include/` provide startup code and runtime support.
-
-These workloads are source inputs for correctness and performance-oriented CPU experiments. Generated ELF files, disassembly outputs, and other binary artifacts are intentionally left out of the repository.
-
-## Environment Notes
-
-The flow assumes the hardware-lab toolchain used by the project. Depending on the target, expected tools include:
-
-- Verilog/SystemVerilog simulation tools such as Icarus Verilog or Verilator-compatible flows,
-- Vivado or compatible Xilinx FPGA tooling,
-- a RISC-V cross compiler for benchmark and workload builds,
-- GNU Make and the shared fragments under `tools/build_scripts/`.
-
-Start from the relevant flow files before running commands:
-
-```text
-tools/build_scripts/
-sim/
-fpga/project_scripts/
-benchmarks/
-```
-
-Some Make fragments reference environment-specific tools and paths from the original lab environment, so local users may need to adapt toolchain paths before rebuilding simulations or FPGA artifacts.
+本项目采用 MIT 开源许可协议 - 详情请参阅 [LICENSE](LICENSE) 文件。
